@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KickMeter — Performance Command</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-base:#0a0e1a;--bg-panel:#0f1520;--bg-card:#141c2e;--bg-card2:#111827;
+  --border:#1e2d47;--border-hi:#2a3f5f;--accent:#f5a623;--accent2:#e8952a;
+  --green:#00e5a0;--green-dim:#00c47d;--blue:#3b9eff;--blue-dim:#2980d4;
+  --purple:#a78bfa;--red:#ff5252;--text-primary:#e8edf5;
+  --text-secondary:#8899b4;--text-dim:#4a5c78;
+  --font-display:'Orbitron',monospace;--font-ui:'Rajdhani',sans-serif;
+  --font-mono:'Share Tech Mono',monospace;--sidebar-w:220px;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg-base);color:var(--text-primary);font-family:var(--font-ui);font-size:15px;display:flex}
+.sidebar{width:var(--sidebar-w);min-height:100vh;background:var(--bg-panel);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-brand{padding:20px 18px 16px;border-bottom:1px solid var(--border)}
+.brand-logo{font-family:var(--font-display);font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.12em;line-height:1.3}
+.sidebar-user{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border)}
+.user-avatar{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),#c47a0a);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.user-name{font-size:13px;font-weight:600;color:var(--text-primary);letter-spacing:.03em}
+.user-role{font-size:11px;color:var(--text-dim)}
+.sidebar-nav{flex:1;padding:12px 0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 18px;cursor:pointer;color:var(--text-secondary);font-size:13px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;transition:all .15s;border-left:3px solid transparent;text-decoration:none}
+.nav-item:hover{background:rgba(245,166,35,.04);color:var(--text-primary)}
+.nav-item.active{color:var(--accent);background:rgba(245,166,35,.08);border-left-color:var(--accent)}
+.nav-icon{width:18px;text-align:center;font-size:15px}
+.sidebar-bottom{padding:12px 0;border-top:1px solid var(--border)}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:56px;background:var(--bg-panel);border-bottom:1px solid var(--border);flex-shrink:0}
+.topbar-tabs{display:flex}
+.tab{padding:0 20px;height:56px;display:flex;align-items:center;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.tab:hover{color:var(--text-secondary)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.live-badge{display:flex;align-items:center;gap:6px;background:rgba(0,229,160,.08);border:1px solid rgba(0,229,160,.25);border-radius:20px;padding:5px 12px;font-size:11px;font-weight:600;color:var(--green);letter-spacing:.1em}
+.live-badge.offline{background:rgba(255,82,82,.08);border-color:rgba(255,82,82,.25);color:var(--red)}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.2s ease-in-out infinite}
+.live-badge.offline .live-dot{background:var(--red);animation:none}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.topbar-icon{width:34px;height:34px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:var(--text-secondary)}
+.content{flex:1;overflow-y:auto;padding:24px 28px}
+.content::-webkit-scrollbar{width:4px}
+.content::-webkit-scrollbar-thumb{background:var(--border-hi);border-radius:2px}
+.page-header{margin-bottom:22px}
+.page-title{font-family:var(--font-display);font-size:26px;font-weight:700;color:var(--text-primary);letter-spacing:.06em;line-height:1}
+.page-sub{font-size:13px;color:var(--text-secondary);margin-top:6px;letter-spacing:.02em}
+
+/* Metrics styles tetap sama... */
+.metrics-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:20px}
+.metric-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px 22px;position:relative;overflow:hidden;transition:border-color .2s}
+.metric-card.speed{border-top:2px solid var(--accent)}
+.metric-card.force{border-top:2px solid var(--blue)}
+.metric-card.power{border-top:2px solid var(--green)}
+.metric-label{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.metric-icon{font-size:16px;opacity:.7}
+.metric-value{font-family:var(--font-display);font-size:48px;font-weight:900;line-height:1;letter-spacing:-.01em}
+.metric-card.speed .metric-value{color:var(--accent)}
+.metric-card.force .metric-value{color:var(--blue)}
+.metric-card.power .metric-value{color:var(--green)}
+.metric-unit{font-size:14px;font-weight:400;opacity:.7;margin-left:4px}
+.metric-footer{margin-top:14px;display:flex;align-items:center;gap:8px}
+.mini-bars{display:flex;align-items:flex-end;gap:4px;height:50px;margin-top:10px}
+.mini-bar{flex:1;border-radius:3px 3px 0 0;background:rgba(245,166,35,.2);min-height:4px}
+.mini-bar.active{background:var(--accent)}
+.force-gauge{margin-top:14px}
+.gauge-track{height:6px;background:rgba(59,158,255,.15);border-radius:3px;overflow:hidden}
+.gauge-fill{height:100%;background:linear-gradient(90deg,var(--blue-dim),var(--blue));border-radius:3px;width:0%;transition:width .5s cubic-bezier(.34,1.1,.64,1)}
+.gauge-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);margin-top:4px;font-family:var(--font-mono)}
+.sub-metrics{display:flex;gap:0;margin-top:14px;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.sub-metric{flex:1;padding:8px 12px;border-right:1px solid var(--border)}
+.sub-metric:last-child{border-right:none}
+.sub-metric-label{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);margin-bottom:3px}
+.sub-metric-val{font-family:var(--font-mono);font-size:14px;color:var(--text-primary);font-weight:600}
+.power-status{display:flex;align-items:center;justify-content:space-between;background:rgba(0,229,160,.06);border:1px solid rgba(0,229,160,.2);border-radius:8px;padding:9px 14px;margin-top:14px}
+.power-status-left{display:flex;align-items:center;gap:8px}
+.power-status-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim)}
+.power-status-val{font-size:13px;font-weight:700;color:var(--green);letter-spacing:.05em}
+
+/* Bottom elements styles... */
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+.panel-title{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-primary)}
+.chart-area{padding:16px 18px;height:200px;position:relative}
+.chart-canvas{width:100%;height:100%}
+.chart-x-labels{display:flex;justify-content:space-between;padding:4px 18px 10px;font-size:10px;color:var(--text-dim);font-family:var(--font-mono)}
+.table-panel{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{padding:10px 14px;background:rgba(0,0,0,.3);color:var(--text-dim);font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;text-align:left;border-bottom:1px solid var(--border)}
+tbody td{padding:9px 14px;border-bottom:1px solid rgba(30,45,71,.5);color:var(--text-secondary);font-family:var(--font-mono);font-size:12px}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;font-family:var(--font-mono)}
+.badge-speed{background:rgba(245,166,35,.12);color:var(--accent)}
+.badge-force{background:rgba(59,158,255,.12);color:var(--blue)}
+.badge-power{background:rgba(0,229,160,.12);color:var(--green)}
+.badge-time{background:rgba(167,139,250,.12);color:var(--purple)}
+.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.stat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:16px}
+.stat-icon-wrap{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.stat-icon-wrap.orange{background:rgba(245,166,35,.12)}
+.stat-icon-wrap.teal{background:rgba(0,229,160,.10)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border:1px solid var(--border);border-radius:8px;font-family:var(--font-ui);font-size:12px;font-weight:600;text-transform:uppercase;cursor:pointer;background:transparent;color:var(--text-secondary);text-decoration:none}
+.btn-primary{background:var(--accent);color:#0a0e1a;border-color:var(--accent)}
+.flash{animation:flashIn .5s ease}
+@keyframes flashIn{0%{box-shadow:0 0 0 0 rgba(245,166,35,.6)}50%{box-shadow:0 0 20px 6px rgba(245,166,35,.3)}100%{box-shadow:none}}
+.empty-row td{text-align:center;color:var(--text-dim);padding:24px !important}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-logo">PERFORMANCE<br>COMMAND</div>
+  </div>
+  <div class="sidebar-user">
+    <div class="user-avatar">⚡</div>
+    <div>
+      <div class="user-name">KICK OPS</div>
+      <div class="user-role">Peak Performance</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <a class="nav-item active"><span class="nav-icon">▦</span> Dashboard</a>
+    <a class="nav-item"><span class="nav-icon">◈</span> Speed Analytics</a>
+    <a class="nav-item"><span class="nav-icon">✕</span> Strength Bench.</a>
+    <a class="nav-item"><span class="nav-icon">⚡</span> Power Metrics</a>
+  </nav>
+  <div class="sidebar-bottom">
+    <a class="nav-item" href="/update" target="_blank"><span class="nav-icon">↑</span> OTA Update</a>
+    <a class="nav-item" onclick="doTare()"><span class="nav-icon">↺</span> Tare &amp; Reset</a>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-tabs">
+      <div class="tab active">Dashboard</div>
+      <div class="tab">Analytics</div>
+      <div class="tab">Reports</div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-badge" id="liveBadge">
+        <span class="live-dot" id="liveDot"></span>
+        <span id="liveText">CONNECTING</span>
+      </div>
+      <div class="topbar-icon">🔔</div>
+      <div class="topbar-icon">⚙</div>
+    </div>
+  </header>
+
+  <div class="content">
+    <div class="page-header">
+      <div class="page-title">OPERATIONAL OVERVIEW</div>
+      <div class="page-sub" id="pageSubLine">
+        Polling <code style="color:var(--accent);font-family:var(--font-mono);font-size:12px">/api/results</code>
+        setiap 1.5 detik — <span id="lastPollText">—</span>
+      </div>
+    </div>
+
+    <div class="action-bar" style="display:flex;gap:10px;margin-bottom:20px">
+      <button class="btn btn-primary" onclick="generateReport()">⬇ Export CSV</button>
+      <button class="btn" style="border-color:var(--border)" onclick="doTare()">⊖ Tare &amp; Reset</button>
+    </div>
+
+    <div class="metrics-row">
+      <div class="metric-card speed" id="cardSpeed">
+        <div class="metric-label">Speed (Kecepatan)<span class="metric-icon">◎</span></div>
+        <div class="metric-value" id="valSpeed">—<span class="metric-unit">m/s</span></div>
+        <div style="font-size:10px;color:var(--text-dim);margin-top:4px">
+          <span id="valSpeedKmh">—</span>
+          <span style="font-size:9px;margin-left:3px">km/h</span>
+        </div>
+        <div class="mini-bars" id="miniBars">
+          <div class="mini-bar" style="height:20%"></div><div class="mini-bar" style="height:35%"></div><div class="mini-bar" style="height:50%"></div><div class="mini-bar" style="height:40%"></div><div class="mini-bar" style="height:65%"></div><div class="mini-bar" style="height:55%"></div><div class="mini-bar active" style="height:80%"></div>
+        </div>
+        <div class="metric-footer">
+          <span style="color:var(--green);font-size:12px">▲ <span id="speedTrend">—</span></span>
+          <span style="color:var(--text-dim);font-size:11px;margin-left:auto">LAST KICK</span>
+        </div>
+      </div>
+
+      <div class="metric-card force" id="cardForce">
+        <div class="metric-label">Strength (Kekuatan)<span class="metric-icon">✕</span></div>
+        <div class="metric-value" id="valForce">—<span class="metric-unit">kg</span></div>
+        <div style="font-size:10px;color:var(--text-dim);margin-top:4px">
+          <span id="valNewton">—</span>
+          <span style="font-size:9px;margin-left:3px">N (Newton)</span>
+        </div>
+        <div class="force-gauge">
+          <div class="gauge-track"><div class="gauge-fill" id="gaugeFill"></div></div>
+          <div class="gauge-labels"><span>0 kg</span><span id="gaugeMax">— kg MAX</span></div>
+        </div>
+        <div class="sub-metrics">
+          <div class="sub-metric">
+            <div class="sub-metric-label">Consistency</div>
+            <div class="sub-metric-val" id="valConsistency">—%</div>
+          </div>
+          <div class="sub-metric">
+            <div class="sub-metric-label">Stamina</div>
+            <div class="sub-metric-val" id="valStamina">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="metric-card power" id="cardPower">
+        <div class="metric-label">Power Output<span class="metric-icon">⚡</span></div>
+        <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px">ESTIMATED POWER</div>
+        <div class="metric-value" id="valPower">—<span class="metric-unit">W</span></div>
+        <div style="font-size:10px;color:var(--text-dim);margin-top:4px">
+          Raw: <span id="valPowerRaw" style="font-family:var(--font-mono)">—</span>
+          <span style="font-size:9px"> kg·m/s</span>
+        </div>
+        <div class="power-status">
+          <div class="power-status-left">
+            <span class="power-status-icon">⚡</span>
+            <div>
+              <div class="power-status-label">Status</div>
+              <div class="power-status-val" id="powerStatus">STANDBY</div>
+            </div>
+          </div>
+          <span style="color:var(--green);font-size:18px;opacity:.7">↗</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-row">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Performance History</span>
+        </div>
+        <div class="chart-area"><canvas class="chart-canvas" id="perfChart"></canvas></div>
+        <div class="chart-x-labels" id="chartXLabels"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Last Kick Detail</span>
+          <span style="font-size:10px;color:var(--text-dim);font-family:var(--font-mono)" id="kickNumBadge">—</span>
+        </div>
+        <div style="padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:14px;">
+              <div style="font-size:10px;color:var(--text-dim);margin-bottom:6px">Waktu Tempuh</div>
+              <div style="font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--purple)" id="valDeltaT">—</div>
+              <div style="font-size:11px;color:var(--text-dim)">detik</div>
+            </div>
+            <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:14px;">
+              <div style="font-size:10px;color:var(--text-dim);margin-bottom:6px">Gaya (Newton)</div>
+              <div style="font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--blue)" id="valNewtonCard">—</div>
+              <div style="font-size:11px;color:var(--text-dim)">Newton</div>
+            </div>
+            <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:14px;">
+              <div style="font-size:10px;color:var(--text-dim);margin-bottom:6px">Kecepatan</div>
+              <div style="font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--accent)" id="valSpeedMs">—</div>
+              <div style="font-size:11px;color:var(--text-dim)">m/s</div>
+            </div>
+            <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:14px;">
+              <div style="font-size:10px;color:var(--text-dim);margin-bottom:6px">Total Sesi</div>
+              <div style="font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--green)" id="valTotal">0</div>
+              <div style="font-size:11px;color:var(--text-dim)">kicks</div>
+            </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-panel">
+      <div class="panel-header"><span class="panel-title">Riwayat Tendangan</span><span id="histCount">0 records</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Speed (m/s)</th><th>Weight (kg)</th><th>Force (N)</th><th>Power (W)</th><th>Δt (s)</th></tr></thead>
+          <tbody id="historyBody"><tr class="empty-row"><td colspan="6">Belum ada data</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon-wrap orange">⏱</div>
+        <div>
+          <div style="font-size:10px;color:var(--text-dim)">Best Speed Sesi</div>
+          <div style="font-family:var(--font-display);font-size:20px"><span id="bestSpeed">—</span> <small>m/s</small></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon-wrap teal">◈</div>
+        <div>
+          <div style="font-size:10px;color:var(--text-dim)">Total Kicks Sesi</div>
+          <div style="font-family:var(--font-display);font-size:20px" id="totalKicksStat">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let results = [];
+let lastCount = -1;
+let bestSpeed = 0, bestForce = 0;
+
+async function poll() {
+  try {
+    const res = await fetch('/api/results', { cache: 'no-store' });
+    const data = await res.json();
+    setLive(true);
+    document.getElementById('lastPollText').textContent = new Date().toLocaleTimeString('id-ID');
+    const arr = data.results || [];
+    if (arr.length !== lastCount) {
+      lastCount = arr.length;
+      if (lastCount === 0) { resetDisplay(); }
+      else {
+        bestSpeed = Math.max(...arr.map(r => r.speed));
+        bestForce = Math.max(...arr.map(r => r.weight));
+        updateDisplay(arr[arr.length - 1], arr);
+      }
+      results = arr;
+      renderHistory();
+      updateChart();
+    }
+  } catch (err) { setLive(false); }
+}
+
+function updateDisplay(r, all) {
+  const speedKmh = r.speed * 3.6;
+  const forceN = r.weight * 9.81;
+  const powerWatt = r.power * 9.81;
+
+  // Update metrik dengan animasi + Satuan Unit
+  animateValue('valSpeed', r.speed, 2, 'm/s');
+  document.getElementById('valSpeedKmh').textContent = speedKmh.toFixed(1);
+  document.getElementById('valSpeedMs').textContent = r.speed.toFixed(2);
+
+  if (all.length >= 2) {
+    const diff = r.speed - all[all.length - 2].speed;
+    document.getElementById('speedTrend').textContent = (diff >= 0 ? '+' : '') + diff.toFixed(2) + ' m/s';
+  }
+
+  animateValue('valForce', r.weight, 3, 'kg');
+  document.getElementById('valNewton').textContent = forceN.toFixed(1);
+  document.getElementById('valNewtonCard').textContent = forceN.toFixed(1);
+
+  const gMax = Math.max(bestForce, 10);
+  document.getElementById('gaugeFill').style.width = Math.min(100, (r.weight / gMax) * 100) + '%';
+  document.getElementById('gaugeMax').textContent = gMax.toFixed(1) + ' kg MAX';
+
+  // POWER REFIX: Gunakan innerHTML via animateValue
+  animateValue('valPower', powerWatt, 1, 'W');
+  document.getElementById('valPowerRaw').textContent = r.power.toFixed(3);
+
+  let status = powerWatt > 2000 ? 'HIGH OUTPUT' : powerWatt > 500 ? 'ACTIVE' : 'NORMAL';
+  document.getElementById('powerStatus').textContent = status;
+
+  document.getElementById('valDeltaT').textContent = r.time.toFixed(3);
+  document.getElementById('valTotal').textContent = all.length;
+  document.getElementById('totalKicksStat').textContent = all.length;
+  document.getElementById('kickNumBadge').textContent = 'Kick #' + r.num;
+  document.getElementById('bestSpeed').textContent = bestSpeed.toFixed(2);
+
+  flashCard('cardSpeed'); flashCard('cardForce'); flashCard('cardPower');
+}
+
+// Fungsi revisi: Menghindari penghapusan span unit
+function animateValue(id, target, decimals, unitStr = '') {
+  const el = document.getElementById(id);
+  const current = parseFloat(el.textContent) || 0;
+  const diff = target - current;
+  let step = 0;
+  const timer = setInterval(() => {
+    step++;
+    const val = (current + diff * (step / 20)).toFixed(decimals);
+    if (unitStr) {
+        el.innerHTML = val + `<span class="metric-unit">${unitStr}</span>`;
+    } else {
+        el.textContent = val;
+    }
+    if (step >= 20) clearInterval(timer);
+  }, 16);
+}
+
+function resetDisplay() {
+  document.getElementById('valSpeed').innerHTML = '—<span class="metric-unit">m/s</span>';
+  document.getElementById('valForce').innerHTML = '—<span class="metric-unit">kg</span>';
+  document.getElementById('valPower').innerHTML = '—<span class="metric-unit">W</span>';
+  ['valSpeedKmh','valNewton','valNewtonCard','valSpeedMs','valDeltaT','speedTrend','bestSpeed'].forEach(id => {
+    document.getElementById(id).textContent = '—';
+  });
+  document.getElementById('valTotal').textContent = '0';
+  document.getElementById('totalKicksStat').textContent = '0';
+  document.getElementById('gaugeFill').style.width = '0%';
+  document.getElementById('powerStatus').textContent = 'STANDBY';
+}
+
+function renderHistory() {
+  const tbody = document.getElementById('historyBody');
+  document.getElementById('histCount').textContent = results.length + ' records';
+  if (results.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Belum ada data</td></tr>';
+    return;
+  }
+  tbody.innerHTML = [...results].reverse().map(r => `
+    <tr>
+      <td>${r.num}</td>
+      <td><span class="badge badge-speed">${r.speed.toFixed(2)}</span></td>
+      <td><span class="badge badge-force">${r.weight.toFixed(2)}</span></td>
+      <td>${(r.weight*9.81).toFixed(1)} N</td>
+      <td><span class="badge badge-power">${(r.power*9.81).toFixed(1)} W</span></td>
+      <td>${r.time.toFixed(3)}</td>
+    </tr>`).join('');
+}
+
+function setLive(ok) {
+  const b = document.getElementById('liveBadge');
+  b.classList.toggle('offline', !ok);
+  document.getElementById('liveText').textContent = ok ? 'ONLINE' : 'OFFLINE';
+}
+
+function flashCard(id) {
+  const el = document.getElementById(id);
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+
+async function doTare() {
+  if (!confirm('Tare & Reset?')) return;
+  await fetch('/api/tare');
+  lastCount = -1; poll();
+}
+
+function generateReport() {
+  if (results.length === 0) return;
+  let csv = 'No,Speed(m/s),Weight(kg),Power(W)\n';
+  results.forEach(r => { csv += `${r.num},${r.speed},${r.weight},${(r.power*9.81)}\n`; });
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'kick_data.csv'; a.click();
+}
+
+function updateChart() {
+    // Implementasi chart sederhana atau dummy
+    const canvas = document.getElementById('perfChart');
+    if(!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle = '#2a3f5f'; ctx.strokeRect(0,0,canvas.width,canvas.height);
+}
+
+window.onload = () => { setInterval(poll, 1500); poll(); };
+</script>
+</body>
+</html>
